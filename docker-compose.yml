@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: logistics
+      POSTGRES_USER: logistics
+      POSTGRES_PASSWORD: logistics123
+    ports: ["5432:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logistics -d logistics"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  order-service:
+    build: ./services/order-service
+    environment:
+      PORT: 3001
+      DB_HOST: postgres
+      DB_NAME: logistics
+      DB_USER: logistics
+      DB_PASSWORD: logistics123
+    ports: ["3001:3001"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  driver-service:
+    build: ./services/driver-service
+    environment: ["PORT=3002"]
+    ports: ["3002:3002"]
+  dispatch-service:
+    build: ./services/dispatch-service
+    environment:
+      PORT: 3003
+      N8N_WEBHOOK_URL: http://host.docker.internal:5678/webhook/dispatch
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["3003:3003"]
+  prometheus:
+    image: prom/prometheus
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9091:9090"]
+  grafana:
+    image: grafana/grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+    ports: ["3005:3000"]
+    volumes: ["grafana-data:/var/lib/grafana"]
+volumes:
+  postgres-data:
+  grafana-data:

@@ -1,0 +1,25 @@
+name: Build and Deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t order-service ./services/order-service
+      - run: docker build -t driver-service ./services/driver-service
+      - run: docker build -t dispatch-service ./services/dispatch-service
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2_key.pem
+          chmod 600 ~/.ssh/ec2_key.pem
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+      - name: Deploy
+        run: |
+          ssh -i ~/.ssh/ec2_key.pem ubuntu@"${{ secrets.EC2_HOST }}" "if [ ! -d ~/logistics-cloud/.git ]; then git clone https://github.com/${{ github.repository }}.git ~/logistics-cloud; else cd ~/logistics-cloud && git pull; fi; cd ~/logistics-cloud && docker compose -f docker-compose.live.yml up -d --build"

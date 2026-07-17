@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: logistics
+      POSTGRES_USER: logistics
+      POSTGRES_PASSWORD: logistics123
+    volumes: ["postgres-live-data:/var/lib/postgresql/data"]
+  order-service:
+    build: ./services/order-service
+    environment:
+      PORT: 3001
+      DB_HOST: postgres
+      DB_NAME: logistics
+      DB_USER: logistics
+      DB_PASSWORD: logistics123
+    ports: ["127.0.0.1:3001:3001"]
+    restart: unless-stopped
+  driver-service:
+    build: ./services/driver-service
+    environment: ["PORT=3002"]
+    ports: ["127.0.0.1:3002:3002"]
+    restart: unless-stopped
+  dispatch-service:
+    build: ./services/dispatch-service
+    environment: ["PORT=3003"]
+    ports: ["127.0.0.1:3003:3003"]
+    restart: unless-stopped
+volumes:
+  postgres-live-data:
